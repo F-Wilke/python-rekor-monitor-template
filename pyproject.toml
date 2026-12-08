@@ -1,14 +1,22 @@
 [tool.poetry]
 name = "python-rekor-monitor-template"
-version = "0.1.0"
+version = "0.2.0"
 description = "Rekor transparency log verification utilities"
-authors = ["Project contributors"]
-package-mode = false
+authors = ["F-Wilke"]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/F-Wilke/python-rekor-monitor-template"
+packages = [
+    { include = "main.py" },
+    { include = "merkle_proof.py" },
+    { include = "util.py" },
+]
 
 [tool.poetry.dependencies]
 python = ">=3.10,<4.0"
 requests = ">=2.31,<3"
 cryptography = ">=42,<47"
+cyclonedx-bom = "^9.0.2"
 
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.13.0"
