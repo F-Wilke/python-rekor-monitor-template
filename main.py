@@ -2,7 +2,12 @@ import argparse
 import base64
 import json
 from util import extract_public_key, verify_artifact_signature
-from merkle_proof import DefaultHasher, verify_consistency, verify_inclusion, compute_leaf_hash
+from merkle_proof import (
+    DefaultHasher,
+    verify_consistency,
+    verify_inclusion,
+    compute_leaf_hash,
+)
 import requests
 
 
@@ -62,7 +67,9 @@ def inclusion(log_index, artifact_filepath, debug=False):
             signature_data["publicKey"]["content"], validate=True
         )
     except (KeyError, TypeError, ValueError) as error:
-        raise ValueError("Rekor entry does not contain a valid hashedrekord body") from error
+        raise ValueError(
+            "Rekor entry does not contain a valid hashedrekord body"
+        ) from error
 
     public_key = extract_public_key(certificate)
     signature_valid = verify_artifact_signature(
@@ -110,6 +117,7 @@ def get_latest_checkpoint(debug=False):
         raise ValueError("Rekor returned an incomplete checkpoint")
     return checkpoint
 
+
 def consistency(prev_checkpoint, debug=False):
     if not isinstance(prev_checkpoint, dict):
         raise ValueError("previous checkpoint must be an object")
@@ -133,8 +141,7 @@ def consistency(prev_checkpoint, debug=False):
 
     if tree_id != latest_tree_id:
         raise ValueError(
-            f"checkpoint tree ID {tree_id} does not match current tree "
-            f"{latest_tree_id}"
+            f"checkpoint tree ID {tree_id} does not match current tree {latest_tree_id}"
         )
     if previous_size >= latest_size:
         raise ValueError(
@@ -179,31 +186,51 @@ def consistency(prev_checkpoint, debug=False):
     )
     return True
 
+
 def main():
     debug = False
     parser = argparse.ArgumentParser(description="Rekor Verifier")
-    parser.add_argument('-d', '--debug', help='Debug mode',
-                        required=False, action='store_true') # Default false
-    parser.add_argument('-c', '--checkpoint', help='Obtain latest checkpoint\
-                        from Rekor Server public instance',
-                        required=False, action='store_true')
-    parser.add_argument('--inclusion', help='Verify inclusion of an\
+    parser.add_argument(
+        "-d", "--debug", help="Debug mode", required=False, action="store_true"
+    )  # Default false
+    parser.add_argument(
+        "-c",
+        "--checkpoint",
+        help="Obtain latest checkpoint\
+                        from Rekor Server public instance",
+        required=False,
+        action="store_true",
+    )
+    parser.add_argument(
+        "--inclusion",
+        help="Verify inclusion of an\
                         entry in the Rekor Transparency Log using log index\
                         and artifact filename.\
-                        Usage: --inclusion 126574567',
-                        required=False, type=int)
-    parser.add_argument('--artifact', help='Artifact filepath for verifying\
-                        signature',
-                        required=False)
-    parser.add_argument('--consistency', help='Verify consistency of a given\
-                        checkpoint with the latest checkpoint.',
-                        action='store_true')
-    parser.add_argument('--tree-id', help='Tree ID for consistency proof',
-                        required=False)
-    parser.add_argument('--tree-size', help='Tree size for consistency proof',
-                        required=False, type=int)
-    parser.add_argument('--root-hash', help='Root hash for consistency proof',
-                        required=False)
+                        Usage: --inclusion 126574567",
+        required=False,
+        type=int,
+    )
+    parser.add_argument(
+        "--artifact",
+        help="Artifact filepath for verifying\
+                        signature",
+        required=False,
+    )
+    parser.add_argument(
+        "--consistency",
+        help="Verify consistency of a given\
+                        checkpoint with the latest checkpoint.",
+        action="store_true",
+    )
+    parser.add_argument(
+        "--tree-id", help="Tree ID for consistency proof", required=False
+    )
+    parser.add_argument(
+        "--tree-size", help="Tree size for consistency proof", required=False, type=int
+    )
+    parser.add_argument(
+        "--root-hash", help="Root hash for consistency proof", required=False
+    )
     args = parser.parse_args()
     if args.debug:
         debug = True
@@ -240,7 +267,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-
 
 
 """sample response (log/entrie):
