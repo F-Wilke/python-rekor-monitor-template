@@ -26,7 +26,7 @@ jobs:
       - name: Build distributions
         run: poetry build
       - name: Generate SBOM
-        run: poetry run cyclonedx-py poetry --only main --output-reproducible --of JSON -o sbom.json
+        run: poetry run cyclonedx-py poetry --only main --of JSON -o sbom.json
       - name: Attest SBOM provenance
         uses: actions/attest@v4
         with:
