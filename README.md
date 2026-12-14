@@ -35,4 +35,9 @@ poetry run pre-commit install
 
 The project uses Ruff for linting/formatting, mypy for static types, Bandit for SAST, pytest for tests, and TruffleHog for pre-commit secret scanning. To install TruffleHog, follow https://github.com/trufflesecurity/trufflehog#installation and verify `trufflehog --version`. The hook scans only the proposed new commit's changes, not the whole filesystem. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
+Pull requests targeting `main` run these checks in GitHub Actions. CI scans the pull request's commits with TruffleHog without online credential verification, and uploads an XML coverage report; coverage must be at least 75%.
+
 Do not commit genuine credentials, even for testing; use intentionally synthetic test strings.
+
+# CI/CD
+defined in ci.yml
