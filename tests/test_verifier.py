@@ -1,18 +1,25 @@
 """Offline tests: no requests to the live Rekor service."""
+
 import base64
 import hashlib
 import json
 
 import pytest
-import requests
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes, serialization
 
 import main
 from merkle_proof import (
-    DefaultHasher, RootMismatchError, chain_border_right, chain_inner,
-    chain_inner_right, compute_leaf_hash, decomp_incl_proof, inner_proof_size,
-    root_from_inclusion_proof, verify_consistency, verify_inclusion,
+    DefaultHasher,
+    RootMismatchError,
+    chain_inner,
+    chain_inner_right,
+    compute_leaf_hash,
+    decomp_incl_proof,
+    inner_proof_size,
+    root_from_inclusion_proof,
+    verify_consistency,
+    verify_inclusion,
     verify_match,
 )
 from util import verify_artifact_signature
@@ -35,10 +42,15 @@ def test_empty_root():
 
 
 def test_compute_leaf_hash():
-    assert compute_leaf_hash(base64.b64encode(b"abc")) == DefaultHasher.hash_leaf(b"abc").hex()
+    assert (
+        compute_leaf_hash(base64.b64encode(b"abc"))
+        == DefaultHasher.hash_leaf(b"abc").hex()
+    )
 
 
-@pytest.mark.parametrize("index,size,expected", [(0, 1, (0, 0)), (0, 2, (1, 0)), (1, 2, (0, 1))])
+@pytest.mark.parametrize(
+    "index,size,expected", [(0, 1, (0, 0)), (0, 2, (1, 0)), (1, 2, (0, 1))]
+)
 def test_decompose(index, size, expected):
     assert decomp_incl_proof(index, size) == expected
 
@@ -56,7 +68,9 @@ def test_chain_inner():
 
 def test_chain_inner_right():
     a, b = DefaultHasher.hash_leaf(b"a"), DefaultHasher.hash_leaf(b"b")
-    assert chain_inner_right(DefaultHasher, b, [a], 1) == DefaultHasher.hash_children(a, b)
+    assert chain_inner_right(DefaultHasher, b, [a], 1) == DefaultHasher.hash_children(
+        a, b
+    )
     assert chain_inner_right(DefaultHasher, a, [b], 0) == a
 
 
@@ -123,7 +137,9 @@ def test_consistency_missing_proof():
 
 def test_consistency_two_leaves():
     a, b = DefaultHasher.hash_leaf(b"a"), DefaultHasher.hash_leaf(b"b")
-    verify_consistency(DefaultHasher, 1, 2, [b.hex()], a.hex(), DefaultHasher.hash_children(a, b).hex())
+    verify_consistency(
+        DefaultHasher, 1, 2, [b.hex()], a.hex(), DefaultHasher.hash_children(a, b).hex()
+    )
 
 
 @pytest.mark.parametrize("index", [-1, "0", 1.2])
@@ -133,12 +149,18 @@ def test_log_entry_rejects_bad_index(index):
 
 
 def test_get_log_entry(monkeypatch):
-    monkeypatch.setattr(main.requests, "get", lambda *a, **kw: FakeResponse({"id": {"logIndex": 3, "body": "abc"}}))
+    monkeypatch.setattr(
+        main.requests,
+        "get",
+        lambda *a, **kw: FakeResponse({"id": {"logIndex": 3, "body": "abc"}}),
+    )
     assert main.get_log_entry(3, True)["body"] == "abc"
 
 
 def test_get_log_entry_mismatch(monkeypatch):
-    monkeypatch.setattr(main.requests, "get", lambda *a, **kw: FakeResponse({"id": {"logIndex": 4}}))
+    monkeypatch.setattr(
+        main.requests, "get", lambda *a, **kw: FakeResponse({"id": {"logIndex": 4}})
+    )
     with pytest.raises(ValueError):
         main.get_log_entry(3)
 
@@ -150,7 +172,9 @@ def test_get_log_entry_bad_shape(monkeypatch):
 
 
 def test_get_verification_proof():
-    assert main.get_verification_proof(2, entry={"verification": {"inclusionProof": {"treeSize": 1}}}) == {"treeSize": 1}
+    assert main.get_verification_proof(
+        2, entry={"verification": {"inclusionProof": {"treeSize": 1}}}
+    ) == {"treeSize": 1}
 
 
 def test_get_verification_proof_missing():
@@ -165,7 +189,9 @@ def test_checkpoint(monkeypatch):
 
 
 def test_incomplete_checkpoint(monkeypatch):
-    monkeypatch.setattr(main.requests, "get", lambda *a, **kw: FakeResponse({"treeID": 1}))
+    monkeypatch.setattr(
+        main.requests, "get", lambda *a, **kw: FakeResponse({"treeID": 1})
+    )
     with pytest.raises(ValueError):
         main.get_latest_checkpoint()
 
@@ -176,13 +202,21 @@ def test_consistency_invalid_previous():
 
 
 def test_consistency_tree_mismatch(monkeypatch):
-    monkeypatch.setattr(main, "get_latest_checkpoint", lambda debug=False: {"treeID": "2", "treeSize": 5, "rootHash": "aa"})
+    monkeypatch.setattr(
+        main,
+        "get_latest_checkpoint",
+        lambda debug=False: {"treeID": "2", "treeSize": 5, "rootHash": "aa"},
+    )
     with pytest.raises(ValueError):
         main.consistency({"treeID": "1", "treeSize": 2, "rootHash": "aa"})
 
 
 def test_consistency_not_older(monkeypatch):
-    monkeypatch.setattr(main, "get_latest_checkpoint", lambda debug=False: {"treeID": "1", "treeSize": 2, "rootHash": "aa"})
+    monkeypatch.setattr(
+        main,
+        "get_latest_checkpoint",
+        lambda debug=False: {"treeID": "1", "treeSize": 2, "rootHash": "aa"},
+    )
     with pytest.raises(ValueError):
         main.consistency({"treeID": "1", "treeSize": 2, "rootHash": "aa"})
 
@@ -190,7 +224,11 @@ def test_consistency_not_older(monkeypatch):
 def test_consistency_success(monkeypatch):
     checkpoint = {"treeID": "1", "treeSize": 3, "rootHash": "aa"}
     monkeypatch.setattr(main, "get_latest_checkpoint", lambda debug=False: checkpoint)
-    monkeypatch.setattr(main.requests, "get", lambda *a, **kw: FakeResponse({"hashes": [], "rootHash": "aa"}))
+    monkeypatch.setattr(
+        main.requests,
+        "get",
+        lambda *a, **kw: FakeResponse({"hashes": [], "rootHash": "aa"}),
+    )
     calls = []
     monkeypatch.setattr(main, "verify_consistency", lambda *args: calls.append(args))
     assert main.consistency({"treeID": "1", "treeSize": 2, "rootHash": "bb"}, True)
@@ -198,8 +236,16 @@ def test_consistency_success(monkeypatch):
 
 
 def test_consistency_invalid_proof(monkeypatch):
-    monkeypatch.setattr(main, "get_latest_checkpoint", lambda debug=False: {"treeID": "1", "treeSize": 3, "rootHash": "aa"})
-    monkeypatch.setattr(main.requests, "get", lambda *a, **kw: FakeResponse({"hashes": ["bad", 4], "rootHash": "aa"}))
+    monkeypatch.setattr(
+        main,
+        "get_latest_checkpoint",
+        lambda debug=False: {"treeID": "1", "treeSize": 3, "rootHash": "aa"},
+    )
+    monkeypatch.setattr(
+        main.requests,
+        "get",
+        lambda *a, **kw: FakeResponse({"hashes": ["bad", 4], "rootHash": "aa"}),
+    )
     with pytest.raises(ValueError):
         main.consistency({"treeID": "1", "treeSize": 2, "rootHash": "bb"})
 
@@ -210,14 +256,32 @@ def test_inclusion_requires_artifact():
 
 
 def test_inclusion_valid_proof(monkeypatch):
-    body = base64.b64encode(json.dumps({"spec": {"signature": {
-        "content": base64.b64encode(b"signature").decode(),
-        "publicKey": {"content": base64.b64encode(b"certificate").decode()}
-    }}}).encode()).decode()
+    body = base64.b64encode(
+        json.dumps(
+            {
+                "spec": {
+                    "signature": {
+                        "content": base64.b64encode(b"signature").decode(),
+                        "publicKey": {
+                            "content": base64.b64encode(b"certificate").decode()
+                        },
+                    }
+                }
+            }
+        ).encode()
+    ).decode()
     leaf = compute_leaf_hash(body)
-    entry = {"body": body, "verification": {"inclusionProof": {
-        "logIndex": 0, "treeSize": 1, "hashes": [], "rootHash": leaf
-    }}}
+    entry = {
+        "body": body,
+        "verification": {
+            "inclusionProof": {
+                "logIndex": 0,
+                "treeSize": 1,
+                "hashes": [],
+                "rootHash": leaf,
+            }
+        },
+    }
     monkeypatch.setattr(main, "get_log_entry", lambda *a: entry)
     monkeypatch.setattr(main, "extract_public_key", lambda cert: b"key")
     monkeypatch.setattr(main, "verify_artifact_signature", lambda *a: True)
