@@ -1,0 +1,50 @@
+name: CD
+
+on:
+  push:
+    tags: ["**"]
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install poetry==2.5.1
+          poetry install --no-interaction --no-root --only main
+      - name: Build distributions
+        run: poetry build
+      - name: Generate SBOM
+        run: poetry run cyclonedx-py poetry --only main --output-reproducible --of JSON -o sbom.json
+      - name: Attest SBOM provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: sbom.json
+      - name: Attest distributions with SBOM
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/*
+          sbom-path: sbom.json
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/*
+          if-no-files-found: error
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+          if-no-files-found: error
