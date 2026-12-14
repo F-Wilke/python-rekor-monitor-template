@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -54,7 +56,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan pull request commits
+      - name: Scan changed commits
         uses: trufflesecurity/trufflehog@v3.100.1
         with:
           version: 3.100.1

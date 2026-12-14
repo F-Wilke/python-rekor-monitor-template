@@ -1,5 +1,7 @@
 # Python Rekor Monitor Template
 
+[![CI](https://github.com/F-Wilke/python-rekor-monitor-template/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/F-Wilke/python-rekor-monitor-template/actions/workflows/ci.yml)
+
 Python command-line verifier for [Sigstore Rekor](https://docs.sigstore.dev/logging/overview/). It fetches Rekor transparency-log checkpoints, verifies Merkle inclusion proofs and artifact ECDSA signatures, and verifies consistency between checkpoints.
 
 ## Requirements and installation
@@ -34,5 +36,7 @@ poetry run pre-commit install
 ```
 
 The project uses Ruff for linting/formatting, mypy for static types, Bandit for SAST, pytest for tests, and TruffleHog for pre-commit secret scanning. To install TruffleHog, follow https://github.com/trufflesecurity/trufflehog#installation and verify `trufflehog --version`. The hook scans only the proposed new commit's changes, not the whole filesystem. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+CI runs on pull requests targeting `main` and on pushes to `main`. The badge shows the latest `main` push result.
 
 Do not commit genuine credentials, even for testing; use intentionally synthetic test strings.
