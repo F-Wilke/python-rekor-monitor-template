@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Python checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        id: install
+        run: |
+          python -m pip install poetry==2.5.1
+          poetry install --no-interaction --no-root
+      - name: Check formatting
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run ruff format --check .
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run ruff check .
+      - name: Type check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run mypy main.py merkle_proof.py util.py
+      - name: Bandit SAST
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run bandit -r main.py merkle_proof.py util.py
+      - name: Test and measure coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run pytest --cov=main --cov=merkle_proof --cov=util --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=75
+      - name: Upload coverage report
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: warn
+
+  secrets:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan pull request commits
+        uses: trufflesecurity/trufflehog@v3.100.1
+        with:
+          version: 3.100.1
+          extra_args: --no-verification --fail-on-scan-errors
